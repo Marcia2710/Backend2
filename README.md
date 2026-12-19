@@ -131,3 +131,119 @@ Permite registrar un nuevo usuario validando los datos y encriptando la contrase
   { "status": "success", "message": "Sesión cerrada" }
   ```
 
+## Estrategias de autenticación (Passport.js)
+
+La autenticación está centralizada en `src/config/passport.config.js` mediante estrategias sin sesiones de servidor (`session: false`):
+
+- **`register` (`passport-local`):** Valida campos obligatorios, normaliza el email, verifica unicidad en MongoDB, hashea la contraseña con `bcrypt` y asigna `role: "user"`.
+- **`login` (`passport-local`):** Verifica email y contraseña contra la base de datos devolviendo un mensaje genérico (`Credenciales inválidas`) ante cualquier falla; luego el controlador genera el JWT y setea la cookie `currentUser` (`HttpOnly`).
+- **`current` (`passport-jwt`):** Extrae el token desde la cookie `currentUser`, valida su firma/expiración e inyecta `{ id, email, role }` en `req.user`.
+
+> **Escalabilidad:** La arquitectura de `passport.config.js` está preparada para incorporar fácilmente proveedores de autenticación externos (como **Google OAuth** o **GitHub**) sin necesidad de modificar `app.js`.
+
+
+## Estrategias de autenticación (Passport.js)
+
+La autenticación está centralizada en `src/config/passport.config.js` mediante estrategias sin sesiones de servidor (`session: false`):
+
+- **`register` (`passport-local`):** Valida campos obligatorios, normaliza el email, verifica unicidad en MongoDB, hashea la contraseña con `bcrypt` y asigna `role: "user"`.
+- **`login` (`passport-local`):** Verifica email y contraseña contra la base de datos devolviendo un mensaje genérico (`Credenciales inválidas`) ante cualquier falla; luego el controlador genera el JWT y setea la cookie `currentUser` (`HttpOnly`).
+- **`current` (`passport-jwt`):** Extrae el token desde la cookie `currentUser`, valida su firma y expiración e inyecta `{ id, email, role }` en `req.user`.
+
+> **Preparación para futuros proveedores:** La configuración de `passport.config.js` está estructurada de forma modular para incorporar fácilmente estrategias externas (como **Google** o **GitHub**) sin necesidad de modificar `app.js`.
+
+***Pego aca las pruebas hechas 
+C:\Users\Usuario\Desktop\Backend2>del cookies.txt
+
+C:\Users\Usuario\Desktop\Backend2>
+C:\Users\Usuario\Desktop\Backend2>curl -i -X POST http://localhost:8080/api/sessions/register -H "Content-Type: application/json" -d "{\"first_name\":\"Ana\",\"last_name\":\"Pérez\",\"email\":\"ana@mail.com\",\"password\":\"Secreta123\"}"
+HTTP/1.1 409 Conflict
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 59
+ETag: W/"3b-r/HEe3y1n73e5HWCH0b+mcZnJRI"
+Date: Sat, 19 Dec 2026 05:33:45 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"error","message":"El email ya está registrado"}
+C:\Users\Usuario\Desktop\Backend2>curl -i -X POST http://localhost:8080/api/sessions/register -H "Content-Type: application/json" -d "{\"first_name\":\"Carlos\",\"last_name\":\"Ruiz\",\"email\":\"Carlos@Mail.com \",\"password\":\"Clave1234\"}"
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 145
+ETag: W/"91-BNmWl3K3sZi+k3dHswoA9tOASbw"
+Date: Sat, 19 Dec 2026 05:34:39 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"success","payload":{"id":"6b26176f52f9ffe5d668bfa6","first_name":"Carlos","last_name":"Ruiz","email":"carlos@mail.com","role":"user"}}
+C:\Users\Usuario\Desktop\Backend2>curl -i -X POST http://localhost:8080/api/sessions/login -H "Content-Type: application/json" -d "{\"email\":\"carlos@mail.com\",\"password\":\"Incorrecta999\"}"
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 54
+ETag: W/"36-IAEurGKE96Q5Bgp4g8EsDsFpsNs"
+Date: Sat, 19 Dec 2026 05:36:46 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"error","message":"Credenciales inválidas"}
+C:\Users\Usuario\Desktop\Backend2>curl -i -c cookies.txt -X POST http://localhost:8080/api/sessions/login -H "Content-Type: application/json" -d "{\"email\":\"carlos@mail.com\",\"password\":\"Clave1234\"}"
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Set-Cookie: currentUser=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMjYxNzZmNTJmOWZmZTVkNjY4YmZhNiIsImVtYWlsIjoiY2FybG9zQG1haWwuY29tIiwicm9sZSI6InVzZXIiLCJpYXQiOjE3OTc2NTg2MjMsImV4cCI6MTc5NzY2MjIyM30.cadRPiO36ZKfRNDAPqk8WTBKtC4fo7LSeAl8gKFiPJc; Max-Age=3600; Path=/; Expires=Sat, 19 Dec 2026 06:37:03 GMT; HttpOnly; SameSite=Lax
+Content-Type: application/json; charset=utf-8
+Content-Length: 47
+ETag: W/"2f-bWjPvNLVMadAhlU9yIsjYwq+9/4"
+Date: Sat, 19 Dec 2026 05:37:03 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"success","message":"Login correcto"}
+C:\Users\Usuario\Desktop\Backend2>curl -i -b cookies.txt http://localhost:8080/api/sessions/current
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 104
+ETag: W/"68-qsdnW9YWPO0NLtYVRJmcORtzM5M"
+Date: Sat, 19 Dec 2026 05:37:31 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"success","payload":{"id":"6b26176f52f9ffe5d668bfa6","email":"carlos@mail.com","role":"user"}}
+C:\Users\Usuario\Desktop\Backend2>curl -i -H "Cookie: currentUser=token_manipulado_falso" http://localhost:8080/api/sessions/current
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 44
+ETag: W/"2c-01lm11+Xb/37WDnk+Zt8MWcANf4"
+Date: Sat, 19 Dec 2026 05:38:28 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"error","message":"jwt malformed"}
+C:\Users\Usuario\Desktop\Backend2>curl -i -b cookies.txt -c cookies.txt -X POST http://localhost:8080/api/sessions/logout
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Set-Cookie: currentUser=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax
+Content-Type: application/json; charset=utf-8
+Content-Length: 48
+ETag: W/"30-8fYDQCmy8rBti3ACd5jBY0CiyAI"
+Date: Sat, 19 Dec 2026 05:38:58 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"success","message":"Sesión cerrada"}
+C:\Users\Usuario\Desktop\Backend2>curl -i -b cookies.txt http://localhost:8080/api/sessions/current
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 44
+ETag: W/"2c-JSptxqzHH3Km2HJ0rjyXH6E8n54"
+Date: Sat, 19 Dec 2026 05:39:13 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"error","message":"No auth token"}
+C:\Users\Usuario\Desktop\Backend2>

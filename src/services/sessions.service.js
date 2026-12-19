@@ -1,7 +1,6 @@
 import UsersDAO from '../dao/users.dao.js';
 import UsersRepository from '../repositories/users.repository.js';
 import { createHash, isValidPassword } from '../utils/hash.js';
-import { generateToken } from '../utils/jwt.js';
 
 const usersRepository = new UsersRepository(new UsersDAO());
 
@@ -55,7 +54,7 @@ export const registerUser = async ({ first_name, last_name, email, password }) =
   };
 };
 
-export const loginUser = async ({ email, password }) => {
+export const validateUserCredentials = async ({ email, password }) => {
   if (!email || !password) {
     const error = new Error('Credenciales inválidas');
     error.statusCode = 401;
@@ -79,12 +78,9 @@ export const loginUser = async ({ email, password }) => {
     throw error;
   }
 
-  const token = generateToken({
+  return {
     id: user._id.toString(),
     email: user.email,
     role: user.role
-  });
-
-  return token;
+  };
 };
-

@@ -1,28 +1,21 @@
-import { verifyToken } from '../utils/jwt.js';
+import passport from 'passport';
 
-export const auth = (req, res, next) => {
-  try {
-    const token = req.cookies?.currentUser;
+export const passportCall = (strategy, defaultStatus = 401, defaultMessage = 'No autenticado') => {
+  return (req, res, next) => {
+    passport.authenticate(strategy, { session: false }, (err, user, info) => {
+      if (err) return next(err);
 
-    if (!token) {
-      return res.status(401).json({
-        status: 'error',
-        message: 'No autenticado'
-      });
-    }
+      if (!user) {
+        const statusCode = info?.statusCode || defaultStatus;
+        const message = info?.message || defaultMessage;
+        return res.status(statusCode).json({
+          status: 'error',
+          message
+        });
+      }
 
-    const decoded = verifyToken(token);
-    req.user = {
-      id: decoded.id,
-      email: decoded.email,
-      role: decoded.role
-    };
-
-    next();
-  } catch (error) {
-    return res.status(401).json({
-      status: 'error',
-      message: 'No autenticado'
-    });
-  }
+      req.user = user;
+      next();
+    })(req, res, next);
+  };
 };
