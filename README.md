@@ -88,4 +88,46 @@ Permite registrar un nuevo usuario validando los datos y encriptando la contrase
   - `400 Bad Request`: Campos faltantes, formato de email inválido o contraseña corta.
   - `409 Conflict`: El email ya se encuentra registrado.
 
+## Rutas disponibles
+
+| Método | Endpoint | Descripción | Auth |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/health` | Verifica que el servidor esté activo | No |
+| `GET` | `/api/events` | Lista inicial de eventos | No |
+| `POST` | `/api/sessions/register` | Registra un nuevo usuario | No |
+| `POST` | `/api/sessions/login` | Inicia sesión y guarda JWT en cookie `currentUser` | No |
+| `GET` | `/api/sessions/current` | Devuelve los datos del usuario autenticado | Cookie JWT |
+| `POST` | `/api/sessions/logout` | Elimina la cookie `currentUser` y cierra sesión | No |
+
+### Ejemplos de Request / Response
+
+#### `POST /api/sessions/login`
+- **Request:**
+  ```json
+  { "email": "ana@mail.com", "password": "Secreta123" }
+  ```
+- **Response `200 OK`** (setea cookie `currentUser` `HttpOnly`):
+  ```json
+  { "status": "success", "message": "Login correcto" }
+  ```
+- **Response `401 Unauthorized`**:
+  ```json
+  { "status": "error", "message": "Credenciales inválidas" }
+  ```
+
+#### `GET /api/sessions/current`
+- **Response `200 OK`** (con cookie válida):
+  ```json
+  { "status": "success", "payload": { "id": "665f2a...", "email": "ana@mail.com", "role": "user" } }
+  ```
+- **Response `401 Unauthorized`** (sin cookie o token inválido):
+  ```json
+  { "status": "error", "message": "No autenticado" }
+  ```
+
+#### `POST /api/sessions/logout`
+- **Response `200 OK`** (elimina la cookie `currentUser`):
+  ```json
+  { "status": "success", "message": "Sesión cerrada" }
+  ```
 

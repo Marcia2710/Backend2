@@ -1,6 +1,7 @@
 import UsersDAO from '../dao/users.dao.js';
 import UsersRepository from '../repositories/users.repository.js';
-import { createHash } from '../utils/hash.js';
+import { createHash, isValidPassword } from '../utils/hash.js';
+import { generateToken } from '../utils/jwt.js';
 
 const usersRepository = new UsersRepository(new UsersDAO());
 
@@ -53,3 +54,37 @@ export const registerUser = async ({ first_name, last_name, email, password }) =
     role: newUser.role
   };
 };
+
+export const loginUser = async ({ email, password }) => {
+  if (!email || !password) {
+    const error = new Error('Credenciales inválidas');
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const user = await usersRepository.getUserByEmail(normalizedEmail);
+
+  if (!user) {
+    const error = new Error('Credenciales inválidas');
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const passwordMatch = await isValidPassword(String(password), user.password);
+
+  if (!passwordMatch) {
+    const error = new Error('Credenciales inválidas');
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const token = generateToken({
+    id: user._id.toString(),
+    email: user.email,
+    role: user.role
+  });
+
+  return token;
+};
+
