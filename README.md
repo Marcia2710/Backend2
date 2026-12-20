@@ -152,7 +152,7 @@ La autenticación está centralizada en `src/config/passport.config.js` mediante
 
 > **Preparación para futuros proveedores:** La configuración de `passport.config.js` está estructurada de forma modular para incorporar fácilmente estrategias externas (como **Google** o **GitHub**) sin necesidad de modificar `app.js`.
 
-***Pego aca las pruebas hechas 
+***Pego aca las pruebas hechas de la entrega 4
 C:\Users\Usuario\Desktop\Backend2>del cookies.txt
 
 C:\Users\Usuario\Desktop\Backend2>
@@ -246,4 +246,23 @@ Connection: keep-alive
 Keep-Alive: timeout=5
 
 {"status":"error","message":"No auth token"}
-C:\Users\Usuario\Desktop\Backend2>
+
+
+
+## Roles y Matriz de Permisos
+
+El sistema maneja tres roles (`user`, `organizer`, `admin`), asignando `user` por defecto en el registro público (no modificable desde el body):
+
+| Acción | `user` | `organizer` | `admin` |
+| :--- | :---: | :---: | :---: |
+| Consultar eventos publicados (`GET /api/events`) | ✅ | ✅ | ✅ |
+| Crear eventos (`POST /api/events`) | ❌ | ✅ | ✅ |
+| Modificar/cancelar eventos propios (`PUT /api/events/:id`) | ❌ | ✅ | ✅ |
+| Modificar cualquier evento (`PUT /api/events/:id`) | ❌ | ❌ | ✅ |
+| Ver todos los usuarios (`GET /api/users`) | ❌ | ❌ | ✅ |
+
+### Diferencia entre `401 Unauthorized` y `403 Forbidden`
+- **`401 Unauthorized` (`No autenticado`):** El cliente no envió cookie de sesión o el token JWT es inválido/expirado. Se valida mediante `passportCall('current')`.
+- **`403 Forbidden` (`No tenés permisos para realizar esta acción`):** El usuario sí está autenticado, pero su `role` no tiene autorización para esa ruta o intenta modificar un evento creado por otro organizador.
+
+

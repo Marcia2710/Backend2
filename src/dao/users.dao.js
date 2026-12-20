@@ -5,7 +5,12 @@ export default class UsersDAO {
     return await UserModel.findOne({ email });
   }
 
+  async findAll() {
+    return await UserModel.find().select('-password');
+  }
+
   async create(userData) {
     return await UserModel.create(userData);
   }
 }
+
