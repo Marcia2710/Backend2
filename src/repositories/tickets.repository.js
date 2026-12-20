@@ -7,27 +7,31 @@ export default class TicketsRepository {
     return await this.dao.create(data);
   }
 
-  async getTicketById(id) {
+  async findById(id) {
     return await this.dao.findById(id);
   }
 
-  async getTicketsByUser(userId) {
+  async findByUser(userId) {
     return await this.dao.findByUser(userId);
   }
 
-  async getTicketsByEvent(eventId) {
+  async findByEvent(eventId) {
     return await this.dao.findByEvent(eventId);
   }
 
-  async getActiveUserTicketForEvent(userId, eventId) {
+  async findActiveByUserAndEvent(userId, eventId) {
     return await this.dao.findActiveByUserAndEvent(userId, eventId);
   }
 
-  async getOccupiedSeats(eventId) {
+  async countActiveSeats(eventId) {
     return await this.dao.countOccupiedSeats(eventId);
   }
 
-  async updateTicket(id, data) {
-    return await this.dao.updateById(id, data);
+  async cancelTicket(id) {
+    return await this.dao.updateById(id, {
+      status: 'cancelled',
+      cancelledAt: new Date()
+    });
   }
 }
+

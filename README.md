@@ -313,3 +313,119 @@ El sistema maneja tres roles (`user`, `organizer`, `admin`), asignando `user` po
 - `MAIL_USER`: Usuario/casilla remitente
 - `MAIL_PASS`: Contraseña o App Password SMTP
 - `MAIL_FROM`: Nombre y correo visible del remitente
+
+## Arquitectura en Capas (DAO, Repository y DTO)
+
+El proyecto está organizado bajo una separación estricta de responsabilidades:
+
+1. **`routes/` (Enrutadores):** Definen los endpoints HTTP y aplican los middlewares de autenticación (`passportCall`) y autorización (`authorize`).
+2. **`controllers/` (Controladores):** Coordinan exclusivamente `request` y `response`; extraen parámetros/body/query, invocan a los servicios y delegan errores a `next(error)`. No contienen lógica de negocio ni acceso a modelos.
+3. **`services/` (Servicios):** Concentran toda la lógica y reglas de negocio del dominio (validación de cupos, control de estados, propiedad de recursos, duplicados y notificaciones). Consumen únicamente `Repositories` y retornan objetos transformados por `DTO`.
+4. **`repositories/` (Repositorios):** Capa intermedia orientada al dominio (`src/repositories/index.js`) que desacopla los servicios del motor de persistencia comunicándose con los `DAO`.
+5. **`dao/` (Data Access Objects):** Única capa que importa modelos de Mongoose (`UserModel`, `EventModel`, `TicketModel`) y ejecuta operaciones CRUD sobre MongoDB.
+6. **`dto/` (Data Transfer Objects):** Formatean y filtran las respuestas (`UserDTO`, `EventDTO`, `TicketDTO`) garantizando que nunca se expongan datos sensibles como contraseñas, incluso en documentos con `populate`.
+7. **`middlewares/error.middleware.js` + `utils/CustomError.js`:** Manejo centralizado de excepciones que diferencia de manera uniforme los códigos `400`, `401`, `403`, `404`, `409` y `500`.
+
+pruebas de la entrega 8
+C:\Users\Usuario\Desktop\Backend2>curl -i -c c_org.txt -X POST http://localhost:8080/api/sessions/login -H "Content-Type: application/json" -d "{\"email\":\"organizador@mail.com\",\"password\":\"Clave1234\"}"
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Set-Cookie: currentUser=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMjgxYjhlZWZlMjk3NjhmM2E0MjEyMyIsImVtYWlsIjoib3JnYW5pemFkb3JAbWFpbC5jb20iLCJyb2xlIjoib3JnYW5pemVyIiwiaWF0IjoxNzk3NzkwNTUyLCJleHAiOjE3OTc3OTQxNTJ9.nNeGZLzMG92xN5N6xkL7n6FfkYjrjEzNdTIFHUkPJe8; Max-Age=3600; Path=/; Expires=Sun, 20 Dec 2026 19:15:52 GMT; HttpOnly; SameSite=Lax
+Content-Type: application/json; charset=utf-8
+Content-Length: 47
+ETag: W/"2f-bWjPvNLVMadAhlU9yIsjYwq+9/4"
+Date: Sun, 20 Dec 2026 18:15:52 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"success","message":"Login correcto"}
+C:\Users\Usuario\Desktop\Backend2>curl -i -b c_org.txt http://localhost:8080/api/sessions/current
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 114
+ETag: W/"72-JjyHmTKuSww0Y7JybQf8O9cDhQ0"
+Date: Sun, 20 Dec 2026 18:16:16 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"success","payload":{"id":"6b281b8eefe29768f3a42123","email":"organizador@mail.com","role":"organizer"}}
+C:\Users\Usuario\Desktop\Backend2>curl -i -b c_org.txt -X POST http://localhost:8080/api/events -H "Content-Type: application/json" -d "{\"title\":\"Conferencia Arquitectura\",\"description\":\"Refactor DAO y DTO\",\"category\":\"conference\",\"date\":\"2027-09-10T18:00:00Z\",\"location\":\"Buenos Aires\",\"capacity\":20,\"price\":4000}"
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 305
+ETag: W/"131-K7CYQK1uTji7lKR6tJWX+ojhWMo"
+Date: Sun, 20 Dec 2026 18:16:57 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"success","payload":{"id":"6b281b99328a9452fce30a43","title":"Conferencia Arquitectura","description":"Refactor DAO y DTO","category":"conference","date":"2027-09-10T18:00:00.000Z","location":"Buenos Aires","capacity":20,"price":4000,"status":"published","organizer":"6b281b8eefe29768f3a42123"}}
+C:\Users\Usuario\Desktop\Backend2>curl -i -c c_user.txt -X POST http://localhost:8080/api/sessions/login -H "Content-Type: application/json" -d "{\"email\":\"carlos@mail.com\",\"password\":\"Clave1234\"}"
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Set-Cookie: currentUser=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMjYxNzZmNTJmOWZmZTVkNjY4YmZhNiIsImVtYWlsIjoiY2FybG9zQG1haWwuY29tIiwicm9sZSI6InVzZXIiLCJpYXQiOjE3OTc3OTA2NzEsImV4cCI6MTc5Nzc5NDI3MX0.DapxmyPQMaESsRiS-drC4M4eXJ53GiXWS2Da5MY3WWc; Max-Age=3600; Path=/; Expires=Sun, 20 Dec 2026 19:17:51 GMT; HttpOnly; SameSite=Lax
+Content-Type: application/json; charset=utf-8
+Content-Length: 47
+ETag: W/"2f-bWjPvNLVMadAhlU9yIsjYwq+9/4"
+Date: Sun, 20 Dec 2026 18:17:51 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"success","message":"Login correcto"}
+C:\Users\Usuario\Desktop\Backend2>curl -i -b c_user.txt -X POST http://localhost:8080/api/events/ID_EVENTO/tickets -H "Content-Type: application/json" -d "{\"quantity\":1}"
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 54
+ETag: W/"36-/VkpMDxftIHjaVAhqlWj/T7AMgA"
+Date: Sun, 20 Dec 2026 18:21:01 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"error","message":"Formato de ID inválido"}
+C:\Users\Usuario\Desktop\Backend2>curl -i -b c_user.txt http://localhost:8080/api/tickets/my-tickets
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 358
+ETag: W/"166-2pqxaDML5FbO6iyPgFyAniuD+I0"
+Date: Sun, 20 Dec 2026 18:21:24 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"success","payload":[{"id":"6b281e47efe29768f3a4212d","status":"confirmed","quantity":2,"reservationCode":"TKT-98A82383","createdAt":"2026-12-20T18:28:23.387Z","cancelledAt":null,"user":"6b26176f52f9ffe5d668bfa6","event":{"id":"6b281cbfefe29768f3a42126","title":"Taller Cupo Limitado","date":"2027-08-15T18:00:00.000Z","location":"Buenos Aires"}}]}
+C:\Users\Usuario\Desktop\Backend2>curl -i -b c_user.txt -X PATCH http://localhost:8080/api/tickets/ID_TICKET/cancel
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 54
+ETag: W/"36-/VkpMDxftIHjaVAhqlWj/T7AMgA"
+Date: Sun, 20 Dec 2026 18:21:45 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"error","message":"Formato de ID inválido"}
+C:\Users\Usuario\Desktop\Backend2>curl -i http://localhost:8080/api/events/id-invalido-123
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 54
+ETag: W/"36-/VkpMDxftIHjaVAhqlWj/T7AMgA"
+Date: Sun, 20 Dec 2026 18:22:02 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"error","message":"Formato de ID inválido"}
+C:\Users\Usuario\Desktop\Backend2>curl -i -b c_user.txt http://localhost:8080/api/users
+HTTP/1.1 403 Forbidden
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 76
+ETag: W/"4c-dS5SjF+A/Dvain3yj674xbgxbZY"
+Date: Sun, 20 Dec 2026 18:22:21 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"error","message":"No tenés permisos para realizar esta acción"}
+C:\Users\Usuario\Desktop\Backend2>

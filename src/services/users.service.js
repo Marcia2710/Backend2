@@ -1,8 +1,8 @@
-import UsersDAO from '../dao/users.dao.js';
-import UsersRepository from '../repositories/users.repository.js';
-
-const usersRepository = new UsersRepository(new UsersDAO());
+import { usersRepository } from '../repositories/index.js';
+import UserDTO from '../dto/user.dto.js';
 
 export const listAllUsers = async () => {
-  return await usersRepository.getAllUsers();
+  const users = await usersRepository.getAllUsers();
+  return users.map((user) => new UserDTO(user));
 };
+

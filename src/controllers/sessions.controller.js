@@ -1,4 +1,5 @@
 import { generateToken } from '../utils/jwt.js';
+import UserDTO from '../dto/user.dto.js';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -22,11 +23,8 @@ export const register = (req, res) => {
 };
 
 export const login = (req, res) => {
-  const token = generateToken({
-    id: req.user.id,
-    email: req.user.email,
-    role: req.user.role
-  });
+  const userPayload = UserDTO.current(req.user);
+  const token = generateToken(userPayload);
 
   res
     .cookie('currentUser', token, COOKIE_OPTIONS)
@@ -40,7 +38,7 @@ export const login = (req, res) => {
 export const current = (req, res) => {
   res.status(200).json({
     status: 'success',
-    payload: req.user
+    payload: UserDTO.current(req.user)
   });
 };
 
@@ -57,3 +55,4 @@ export const logout = (req, res) => {
       message: 'Sesión cerrada'
     });
 };
+

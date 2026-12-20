@@ -3,11 +3,15 @@ export default class EventsRepository {
     this.dao = dao;
   }
 
-  async getEvents(options) {
-    return await this.dao.findAll(options);
+  async findEvents(options) {
+    const [data, total] = await Promise.all([
+      this.dao.findAll(options),
+      this.dao.count(options.filter)
+    ]);
+    return { data, total };
   }
 
-  async getEventById(id) {
+  async findById(id) {
     return await this.dao.findById(id);
   }
 
@@ -19,4 +23,5 @@ export default class EventsRepository {
     return await this.dao.updateById(id, updateData);
   }
 }
+
 

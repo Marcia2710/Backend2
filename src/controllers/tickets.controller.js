@@ -5,7 +5,7 @@ import {
   cancelTicket
 } from '../services/tickets.service.js';
 
-export const createEventTicket = async (req, res) => {
+export const createEventTicket = async (req, res, next) => {
   try {
     const quantity = req.body?.quantity ?? 1;
     const ticket = await enrollInEvent(req.params.eid, quantity, req.user);
@@ -14,15 +14,11 @@ export const createEventTicket = async (req, res) => {
       payload: ticket
     });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({
-      status: 'error',
-      message: error.message || 'Error al procesar la inscripción'
-    });
+    next(error);
   }
 };
 
-export const listMyTickets = async (req, res) => {
+export const listMyTickets = async (req, res, next) => {
   try {
     const tickets = await getMyTickets(req.user.id);
     res.status(200).json({
@@ -30,15 +26,11 @@ export const listMyTickets = async (req, res) => {
       payload: tickets
     });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({
-      status: 'error',
-      message: error.message || 'Error al obtener tus tickets'
-    });
+    next(error);
   }
 };
 
-export const listEventTickets = async (req, res) => {
+export const listEventTickets = async (req, res, next) => {
   try {
     const tickets = await getEventTickets(req.params.eid, req.user);
     res.status(200).json({
@@ -46,15 +38,11 @@ export const listEventTickets = async (req, res) => {
       payload: tickets
     });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({
-      status: 'error',
-      message: error.message || 'Error al obtener las inscripciones del evento'
-    });
+    next(error);
   }
 };
 
-export const cancelUserTicket = async (req, res) => {
+export const cancelUserTicket = async (req, res, next) => {
   try {
     const cancelled = await cancelTicket(req.params.tid, req.user);
     res.status(200).json({
@@ -62,10 +50,6 @@ export const cancelUserTicket = async (req, res) => {
       payload: cancelled
     });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    res.status(statusCode).json({
-      status: 'error',
-      message: error.message || 'Error al cancelar el ticket'
-    });
+    next(error);
   }
 };

@@ -2,16 +2,15 @@ import EventModel from '../models/Event.js';
 
 export default class EventsDAO {
   async findAll({ filter = {}, sort = { date: 1 }, skip = 0, limit = 10 }) {
-    const [data, total] = await Promise.all([
-      EventModel.find(filter)
-        .populate('organizer', 'first_name last_name email')
-        .sort(sort)
-        .skip(skip)
-        .limit(limit),
-      EventModel.countDocuments(filter)
-    ]);
+    return await EventModel.find(filter)
+      .populate('organizer', 'first_name last_name email')
+      .sort(sort)
+      .skip(skip)
+      .limit(limit);
+  }
 
-    return { data, total };
+  async count(filter = {}) {
+    return await EventModel.countDocuments(filter);
   }
 
   async findById(id) {
@@ -23,7 +22,8 @@ export default class EventsDAO {
   }
 
   async updateById(id, updateData) {
-    return await EventModel.findByIdAndUpdate(id, updateData, { new: true, runValidators: true });
+    return await EventModel.findByIdAndUpdate(id, updateData, { new: true, runValidators: true })
+      .populate('organizer', 'first_name last_name email');
   }
 }
 

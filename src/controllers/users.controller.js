@@ -1,6 +1,6 @@
 import { listAllUsers } from '../services/users.service.js';
 
-export const getUsers = async (req, res) => {
+export const getUsers = async (req, res, next) => {
   try {
     const users = await listAllUsers();
     res.status(200).json({
@@ -8,9 +8,7 @@ export const getUsers = async (req, res) => {
       payload: users
     });
   } catch (error) {
-    res.status(500).json({
-      status: 'error',
-      message: error.message || 'Error al obtener usuarios'
-    });
+    next(error);
   }
 };
+
