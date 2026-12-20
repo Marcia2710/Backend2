@@ -266,3 +266,27 @@ El sistema maneja tres roles (`user`, `organizer`, `admin`), asignando `user` po
 - **`403 Forbidden` (`No tenés permisos para realizar esta acción`):** El usuario sí está autenticado, pero su `role` no tiene autorización para esa ruta o intenta modificar un evento creado por otro organizador.
 
 
+## Gestión de Eventos (`Events`) entgrega 6
+
+### Endpoints de Eventos
+
+| Método | Endpoint | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/events` | Público | Lista eventos con filtros, paginación y ordenamiento |
+| `GET` | `/api/events/:id` | Público | Obtiene el detalle de un evento por su ID (`404` si no existe) |
+| `POST` | `/api/events` | `organizer`, `admin` | Crea un nuevo evento asignando `organizer` desde `req.user` |
+| `PUT` | `/api/events/:id` | Dueño o `admin` | Actualiza datos de un evento activo (no cancelado) |
+| `PATCH` | `/api/events/:id/status` | Dueño o `admin` | Cambia el estado (`draft`, `published`, `cancelled`, `finished`) |
+
+### Query Params disponibles en `GET /api/events`
+- **Filtros:** `status`, `category`, `location`, `dateFrom` (ISO date), `dateTo` (ISO date)
+- **Paginación:** `page` (default `1`), `limit` (default `10`)
+- **Ordenamiento:** `sort` (ej. `date`, `-date`, `price`, `-price`)
+- **Ejemplo:** `GET /api/events?status=published&category=workshop&page=2&limit=5&sort=date`
+
+### Reglas de negocio principales
+- No se permite crear ni reprogramar eventos con fechas pasadas.
+- La capacidad (`capacity`) debe ser mayor a `0` y el precio (`price`) mayor o igual a `0`.
+- Los eventos no se eliminan físicamente; la cancelación se realiza mediante `PATCH /api/events/:id/status` con `{"status": "cancelled"}`.
+- Un evento `cancelled` no puede volver a modificarse ni cambiar de estado, y un evento `finished` no puede volver a `published`.
+- Un `organizer` solo puede editar o cambiar el estado de sus propios eventos; un `admin` tiene acceso sobre cualquier evento.

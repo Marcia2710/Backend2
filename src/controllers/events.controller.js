@@ -1,16 +1,39 @@
-import { listPublishedEvents, createNewEvent, updateExistingEvent } from '../services/events.service.js';
+import {
+  listEvents,
+  getEventById,
+  createNewEvent,
+  updateExistingEvent,
+  changeEventStatus
+} from '../services/events.service.js';
 
 export const getEvents = async (req, res) => {
   try {
-    const events = await listPublishedEvents();
+    const result = await listEvents(req.query);
     res.status(200).json({
       status: 'success',
-      payload: events
+      ...result
     });
   } catch (error) {
-    res.status(500).json({
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({
       status: 'error',
       message: error.message || 'Error al obtener eventos'
+    });
+  }
+};
+
+export const getEventDetail = async (req, res) => {
+  try {
+    const event = await getEventById(req.params.id);
+    res.status(200).json({
+      status: 'success',
+      payload: event
+    });
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({
+      status: 'error',
+      message: error.message || 'Error al obtener el detalle del evento'
     });
   }
 };
@@ -43,6 +66,22 @@ export const updateEvent = async (req, res) => {
     res.status(statusCode).json({
       status: 'error',
       message: error.message || 'Error al actualizar el evento'
+    });
+  }
+};
+
+export const updateEventStatus = async (req, res) => {
+  try {
+    const updated = await changeEventStatus(req.params.id, req.body.status, req.user);
+    res.status(200).json({
+      status: 'success',
+      payload: updated
+    });
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({
+      status: 'error',
+      message: error.message || 'Error al cambiar el estado del evento'
     });
   }
 };

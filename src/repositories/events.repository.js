@@ -3,8 +3,8 @@ export default class EventsRepository {
     this.dao = dao;
   }
 
-  async getEvents() {
-    return await this.dao.findAll();
+  async getEvents(options) {
+    return await this.dao.findAll(options);
   }
 
   async getEventById(id) {
@@ -19,3 +19,4 @@ export default class EventsRepository {
     return await this.dao.updateById(id, updateData);
   }
 }
+
