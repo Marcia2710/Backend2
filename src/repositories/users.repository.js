@@ -7,6 +7,10 @@ export default class UsersRepository {
     return await this.dao.findByEmail(email);
   }
 
+  async getUserById(id) {
+    return await this.dao.findById(id);
+  }
+
   async getAllUsers() {
     return await this.dao.findAll();
   }

@@ -290,3 +290,26 @@ El sistema maneja tres roles (`user`, `organizer`, `admin`), asignando `user` po
 - Los eventos no se eliminan físicamente; la cancelación se realiza mediante `PATCH /api/events/:id/status` con `{"status": "cancelled"}`.
 - Un evento `cancelled` no puede volver a modificarse ni cambiar de estado, y un evento `finished` no puede volver a `published`.
 - Un `organizer` solo puede editar o cambiar el estado de sus propios eventos; un `admin` tiene acceso sobre cualquier evento.
+
+## Tickets, Inscripciones y Control de Cupos
+
+### Endpoints de Tickets
+
+| Método | Endpoint | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/events/:eid/tickets` | Autenticado | Inscribe al usuario autenticado y envía email de confirmación |
+| `GET` | `/api/tickets/my-tickets` | Autenticado | Lista los tickets propios con datos del evento (`title`, `date`, `location`) |
+| `GET` | `/api/events/:eid/tickets` | Dueño del evento o `admin` | Lista los inscriptos a un evento (`403` para `user` u otro `organizer`) |
+| `PATCH` | `/api/tickets/:tid/cancel` | Dueño del ticket o `admin` | Cancela lógicamente el ticket (`status: "cancelled"`) y libera el cupo |
+
+### Estados de Ticket y Reglas de Cupos
+- **Estados permitidos:** `confirmed` (por defecto al inscribirse), `pending`, `cancelled`.
+- **Cálculo de cupos:** Se suman únicamente los `quantity` de tickets cuyo `status` sea distinto de `cancelled`. Al cancelar un ticket, `cancelledAt` registra la fecha y los lugares vuelven a quedar disponibles automáticamente.
+- **Validaciones:** No se permiten inscripciones a eventos que no estén en estado `published`, con fecha pasada, sin cupos suficientes (`availableSeats < quantity`) ni inscripciones activas duplicadas del mismo usuario para el mismo evento.
+
+### Variables de entorno para Email (Nodemailer)
+- `MAIL_HOST`: Servidor SMTP (ej. `smtp.ethereal.email` o `https://gmail.com`)
+- `MAIL_PORT`: Puerto SMTP (`587` o `465`)
+- `MAIL_USER`: Usuario/casilla remitente
+- `MAIL_PASS`: Contraseña o App Password SMTP
+- `MAIL_FROM`: Nombre y correo visible del remitente
